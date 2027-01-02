@@ -2,8 +2,10 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
+  AdvanceRecord,
   AttendanceStatus,
   ChequeRecord,
+  CompanyId,
   DemoUser,
   ErpDocument,
   ErpState,
@@ -18,19 +20,21 @@ import { createSeedState } from "./seed";
 import { ROLES, getDefaultModuleForRole, hasModuleAccess } from "./rbac";
 import { generateUid, todayISO } from "./format";
 
-const STORAGE_KEY = "devlent_erp_demo_state_v1";
+const STORAGE_KEY = "shree_sai_erp_demo_state_v2";
 
 interface ErpContextValue {
   state: ErpState;
   currentUser: DemoUser | null;
   activeModule: ModuleId;
   activeBranchId: string; // "all" or branch id
+  activeCompanyId: "all" | CompanyId; // "all" | "SSW" | "SSE"
   language: Language;
   isOffline: boolean;
   pendingSyncCount: number;
   toast: { id: number; message: string; tone: "success" | "info" | "warn" } | null;
   setActiveModule: (m: ModuleId) => void;
   setActiveBranchId: (id: string) => void;
+  setActiveCompanyId: (id: "all" | CompanyId) => void;
   setLanguage: (lang: Language) => void;
   toggleOffline: () => void;
   syncNow: () => void;
@@ -43,6 +47,9 @@ interface ErpContextValue {
   // Data mutations
   addDocument: (doc: Omit<ErpDocument, "id" | "docNumber" | "createdByRole" | "createdByName" | "pendingSync">) => ErpDocument;
   convertDocToInvoice: (sourceDocId: string) => ErpDocument | null;
+  convertDocToWorkOrder: (sourceDocId: string, docType?: "WORK_ORDER" | "PURCHASE_ORDER") => ErpDocument | null;
+  convertDocToChallan: (sourceDocId: string) => ErpDocument | null;
+  sendDocReminder: (docId: string, channel: "EMAIL" | "WHATSAPP" | "WHATSAPP_REMINDER") => void;
   generateEInvoice: (docId: string) => void;
   requestCancelInvoice: (docId: string, reason: string) => void;
   cancelInvoiceDirectly: (docId: string) => void;
@@ -52,8 +59,11 @@ interface ErpContextValue {
   addExpense: (exp: Omit<ExpenseRecord, "id" | "createdByName">) => void;
   addPayment: (pay: Omit<PaymentRecord, "id">) => void;
   setAttendance: (empId: string, date: string, status: AttendanceStatus) => void;
+  markAllPresentToday: (date: string) => void;
   setOvertime: (empId: string, date: string, hours: number) => void;
   updateAdvance: (empId: string, amount: number) => void;
+  addLabourAdvance: (empId: string, entry: Omit<AdvanceRecord, "id" | "utrNo">) => void;
+  payLabourSalaryPaytm: (empId: string, netAmount: number) => void;
   addCheque: (chq: Omit<ChequeRecord, "id">) => void;
   updateChequeStatus: (chequeId: string, status: ChequeRecord["status"]) => void;
   convertOrderToInvoice: (orderId: string) => ErpDocument | null;
@@ -86,7 +96,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-[#f4f6fb] flex items-center justify-center">
         <div className="text-center space-y-2">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 mx-auto animate-pulse" />
-          <div className="text-sm font-bold text-slate-700">Loading Devlent ERP Demo...</div>
+          <div className="text-sm font-bold text-slate-700">Loading Shree Sai ERP...</div>
         </div>
       </div>
     );
@@ -106,6 +116,7 @@ function ErpInnerProvider({
   const [currentUser, setCurrentUser] = useState<DemoUser | null>(null);
   const [activeModule, setActiveModuleState] = useState<ModuleId>("dashboard");
   const [activeBranchId, setActiveBranchId] = useState<string>("all");
+  const [activeCompanyId, setActiveCompanyId] = useState<"all" | CompanyId>("all");
   const [language, setLanguage] = useState<Language>("en");
   const [isOffline, setIsOffline] = useState(false);
   const [toast, setToast] = useState<{ id: number; message: string; tone: "success" | "info" | "warn" } | null>(null);
@@ -249,15 +260,19 @@ function ErpInnerProvider({
     (input: Omit<ErpDocument, "id" | "docNumber" | "createdByRole" | "createdByName" | "pendingSync">): ErpDocument => {
       const br = state.branches.find((b) => b.id === input.branchId) ?? state.branches[0];
       const nextSeq = state.seqCounter + 1;
+      const companyPrefix = input.companyId ?? (activeCompanyId === "all" ? "SSW" : activeCompanyId);
       const prefixMap: Record<ErpDocument["docType"], string> = {
-        INVOICE: `INV/26-27/${br.prefix}-0${nextSeq}`,
-        POS_BILL: `POS/26-27/${br.prefix}-0${nextSeq}`,
-        QUOTATION: `QTN/26-27/0${nextSeq}`,
-        CHALLAN: `DC/26-27/${br.prefix}-0${nextSeq}`,
-        PURCHASE: `PUR/26-27/${br.prefix}-0${nextSeq}`,
+        INVOICE: `${companyPrefix}/INV/26-27/${br.prefix}-0${nextSeq}`,
+        POS_BILL: `${companyPrefix}/POS/26-27/${br.prefix}-0${nextSeq}`,
+        QUOTATION: `${companyPrefix}/EST/26-27/0${nextSeq}`,
+        WORK_ORDER: `SSW/WO/26-27/0${nextSeq}`,
+        PURCHASE_ORDER: `SSE/PO/26-27/0${nextSeq}`,
+        CHALLAN: `${companyPrefix}/DC/26-27/${br.prefix}-0${nextSeq}`,
+        PURCHASE: `${companyPrefix}/PUR/26-27/${br.prefix}-0${nextSeq}`,
       };
       const newDoc: ErpDocument = {
         ...input,
+        companyId: companyPrefix,
         id: generateUid("doc"),
         docNumber: prefixMap[input.docType],
         createdByRole: currentUser?.role ?? "owner",
@@ -269,7 +284,13 @@ function ErpInnerProvider({
         const updatedProducts = prev.products.map((prod) => {
           const matchedLine = newDoc.items.find((l) => l.productId === prod.id);
           if (!matchedLine) return prod;
-          if (newDoc.docType === "QUOTATION") return prod;
+          if (
+            newDoc.docType === "QUOTATION" ||
+            newDoc.docType === "WORK_ORDER" ||
+            newDoc.docType === "PURCHASE_ORDER"
+          ) {
+            return prod;
+          }
           const currentQty = prod.stock[newDoc.branchId] ?? 0;
           const delta = newDoc.docType === "PURCHASE" ? matchedLine.qty : -matchedLine.qty;
           return {
@@ -303,11 +324,21 @@ function ErpInnerProvider({
   const convertDocToInvoice = useCallback(
     (sourceDocId: string): ErpDocument | null => {
       const src = state.documents.find((d) => d.id === sourceDocId);
-      if (!src || (src.docType !== "QUOTATION" && src.docType !== "CHALLAN")) return null;
+      if (
+        !src ||
+        (src.docType !== "QUOTATION" &&
+          src.docType !== "CHALLAN" &&
+          src.docType !== "WORK_ORDER" &&
+          src.docType !== "PURCHASE_ORDER")
+      ) {
+        return null;
+      }
       const inv = addDocument({
         docType: "INVOICE",
         date: todayISO(),
         branchId: src.branchId,
+        companyId: src.companyId,
+        siteName: src.siteName,
         partyId: src.partyId,
         partyName: src.partyName,
         partyGstin: src.partyGstin,
@@ -327,7 +358,7 @@ function ErpInnerProvider({
         paymentMode: "CREDIT",
         status: "UNPAID",
         sourceDocId: src.id,
-        notes: `Converted from ${src.docNumber}`,
+        notes: `Converted from ${src.docNumber}${src.notes ? ` · ${src.notes}` : ""}`,
         assignedSalesmanId: src.assignedSalesmanId,
       });
       setState((prev) => ({
@@ -339,6 +370,112 @@ function ErpInnerProvider({
       return inv;
     },
     [state.documents, addDocument]
+  );
+
+  const convertDocToWorkOrder = useCallback(
+    (sourceDocId: string, docType: "WORK_ORDER" | "PURCHASE_ORDER" = "WORK_ORDER"): ErpDocument | null => {
+      const src = state.documents.find((d) => d.id === sourceDocId);
+      if (!src) return null;
+      const wo = addDocument({
+        docType,
+        date: todayISO(),
+        branchId: src.branchId,
+        companyId: docType === "WORK_ORDER" ? "SSW" : "SSE",
+        siteName: src.siteName,
+        partyId: src.partyId,
+        partyName: src.partyName,
+        partyGstin: src.partyGstin,
+        partyStateCode: src.partyStateCode,
+        isGst: src.isGst,
+        isInterState: src.isInterState,
+        items: src.items,
+        subtotal: src.subtotal,
+        discountTotal: src.discountTotal,
+        taxableTotal: src.taxableTotal,
+        cgstTotal: src.cgstTotal,
+        sgstTotal: src.sgstTotal,
+        igstTotal: src.igstTotal,
+        roundOff: src.roundOff,
+        grandTotal: src.grandTotal,
+        paidAmount: 0,
+        status: "OPEN",
+        sourceDocId: src.id,
+        notes: `${docType === "WORK_ORDER" ? "Work Order" : "PO"} from ${src.docNumber}${src.notes ? ` · ${src.notes}` : ""}`,
+        assignedSalesmanId: src.assignedSalesmanId,
+      });
+      return wo;
+    },
+    [state.documents, addDocument]
+  );
+
+  const convertDocToChallan = useCallback(
+    (sourceDocId: string): ErpDocument | null => {
+      const src = state.documents.find((d) => d.id === sourceDocId);
+      if (!src) return null;
+      return addDocument({
+        docType: "CHALLAN",
+        date: todayISO(),
+        branchId: src.branchId,
+        companyId: src.companyId ?? "SSE",
+        siteName: src.siteName,
+        partyId: src.partyId,
+        partyName: src.partyName,
+        partyGstin: src.partyGstin,
+        partyStateCode: src.partyStateCode,
+        isGst: false,
+        isInterState: src.isInterState,
+        items: src.items,
+        subtotal: src.subtotal,
+        discountTotal: src.discountTotal,
+        taxableTotal: src.taxableTotal,
+        cgstTotal: 0,
+        sgstTotal: 0,
+        igstTotal: 0,
+        roundOff: 0,
+        grandTotal: Math.round(src.taxableTotal),
+        paidAmount: 0,
+        status: "DISPATCHED",
+        sourceDocId: src.id,
+        vehicleNo: "MH-14-GH-4821",
+        transporter: "Shree Sai Own Tempo",
+        notes: `Delivery Challan from ${src.docNumber}`,
+      });
+    },
+    [state.documents, addDocument]
+  );
+
+  const sendDocReminder = useCallback(
+    (docId: string, channel: "EMAIL" | "WHATSAPP" | "WHATSAPP_REMINDER") => {
+      const doc = state.documents.find((d) => d.id === docId);
+      if (!doc) return;
+      setState((prev) => ({
+        ...prev,
+        reminderLogs: [
+          {
+            id: generateUid("rem"),
+            date: new Date().toLocaleString("en-IN"),
+            docNumber: doc.docNumber,
+            partyName: doc.partyName,
+            channel,
+            amount: doc.grandTotal,
+          },
+          ...(prev.reminderLogs ?? []),
+        ].slice(0, 30),
+        auditLogs: appendAudit(
+          prev,
+          `REMINDER_${channel}`,
+          `Sent ${channel.replace("_", " ")} for ${doc.docNumber} to ${doc.partyName}`
+        ),
+      }));
+      const msg =
+        channel === "EMAIL"
+          ? `Estimate/Invoice ${doc.docNumber} sent via Email PDF (demo)!`
+          : channel === "WHATSAPP_REMINDER"
+          ? `Payment reminder + Paytm link sent on WhatsApp to ${doc.partyName}!`
+          : `${doc.docNumber} PDF shared on WhatsApp (demo)!`;
+      notify(msg, "success");
+    },
+    [state.documents, appendAudit, notify]
   );
 
   const generateEInvoice = useCallback(
@@ -565,6 +702,103 @@ function ErpInnerProvider({
     [appendAudit, notify]
   );
 
+  const markAllPresentToday = useCallback(
+    (date: string) => {
+      setState((prev) => ({
+        ...prev,
+        employees: prev.employees.map((e) => ({
+          ...e,
+          attendance: { ...e.attendance, [date]: "P" },
+        })),
+        auditLogs: appendAudit(prev, "ATTENDANCE_BULK", `Marked all workers Present for ${date}`),
+      }));
+      notify("All workers marked Present for today!", "success");
+    },
+    [appendAudit, notify]
+  );
+
+  const addLabourAdvance = useCallback(
+    (empId: string, entry: Omit<AdvanceRecord, "id" | "utrNo">) => {
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp || entry.amount <= 0) return;
+      const utrNo =
+        entry.mode === "PAYTM" || entry.mode === "UPI"
+          ? `PTM${Math.floor(100000000 + Math.random() * 899999999)}`
+          : undefined;
+      const newAdv: AdvanceRecord = {
+        ...entry,
+        id: generateUid("adv"),
+        utrNo,
+      };
+      setState((prev) => ({
+        ...prev,
+        employees: prev.employees.map((e) =>
+          e.id !== empId
+            ? e
+            : {
+                ...e,
+                advanceTaken: e.advanceTaken + entry.amount,
+                advances: [newAdv, ...(e.advances ?? [])],
+              }
+        ),
+        auditLogs: appendAudit(
+          prev,
+          "DAILY_ADVANCE_ADDED",
+          `${emp.name} — ₹${entry.amount.toLocaleString("en-IN")} (${entry.mode}${utrNo ? ` · ${utrNo}` : ""})`
+        ),
+      }));
+      notify(
+        entry.mode === "PAYTM"
+          ? `Advance ₹${entry.amount} paid to ${emp.name} via Paytm Payouts (${utrNo})!`
+          : `Daily advance ₹${entry.amount} added for ${emp.name}!`,
+        "success"
+      );
+    },
+    [state.employees, appendAudit, notify]
+  );
+
+  const payLabourSalaryPaytm = useCallback(
+    (empId: string, netAmount: number) => {
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp || netAmount <= 0) return;
+      const utr = `PTMPAY${Math.floor(10000000 + Math.random() * 89999999)}`;
+      setState((prev) => ({
+        ...prev,
+        employees: prev.employees.map((e) =>
+          e.id !== empId
+            ? e
+            : {
+                ...e,
+                lastPayoutStatus: "PAID",
+                lastPayoutUtr: utr,
+                salaryHistory: [
+                  {
+                    id: generateUid("sal"),
+                    month: new Date().toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
+                    presentDays: Object.values(e.attendance).filter((v) => v === "P").length,
+                    otHours: Object.values(e.overtimeHours).reduce((s, h) => s + h, 0),
+                    grossPay: netAmount + e.advanceTaken,
+                    advancesDeducted: e.advanceTaken,
+                    netPaid: netAmount,
+                    paidDate: todayISO(),
+                    mode: "PAYTM",
+                    utrNo: utr,
+                  },
+                  ...(e.salaryHistory ?? []),
+                ],
+              }
+        ),
+        auditLogs: appendAudit(
+          prev,
+          "PAYTM_SALARY_PAYOUT",
+          `Paid ₹${netAmount.toLocaleString("en-IN")} to ${emp.name} via Paytm Payouts (UTR: ${utr})`
+        ),
+      }));
+      notify(`Salary ₹${netAmount.toLocaleString("en-IN")} sent via Paytm Payouts! UTR: ${utr}`, "success");
+    },
+    [state.employees, appendAudit, notify]
+  );
+
   const addCheque = useCallback(
     (chq: Omit<ChequeRecord, "id">) => {
       const rec: ChequeRecord = { ...chq, id: generateUid("chq") };
@@ -684,13 +918,13 @@ function ErpInnerProvider({
           sizeLabel: `${(13.5 + Math.random() * 2).toFixed(1)} MB`,
           recordCount: count,
           type: "MANUAL",
-          location: "AWS S3 (ap-south-1 Mumbai)",
+          location: "Microsoft 365 OneDrive + PostgreSQL S3",
         },
         ...prev.backups,
       ],
-      auditLogs: appendAudit(prev, "CLOUD_BACKUP", `Manual encrypted snapshot created (${count} records)`),
+      auditLogs: appendAudit(prev, "CLOUD_BACKUP", `Manual encrypted snapshot synced to MS 365 OneDrive (${count} records)`),
     }));
-    notify("Cloud backup snapshot created on AWS S3 (demo)!", "success");
+    notify("Backup synced to Microsoft 365 OneDrive + Cloud DB (demo)!", "success");
   }, [state.documents.length, state.products.length, state.parties.length, state.employees.length, state.expenses.length, appendAudit, notify]);
 
   return (
@@ -700,12 +934,14 @@ function ErpInnerProvider({
         currentUser,
         activeModule,
         activeBranchId,
+        activeCompanyId,
         language,
         isOffline,
         pendingSyncCount,
         toast,
         setActiveModule,
         setActiveBranchId,
+        setActiveCompanyId,
         setLanguage,
         toggleOffline,
         syncNow,
@@ -717,6 +953,9 @@ function ErpInnerProvider({
         resetDemo,
         addDocument,
         convertDocToInvoice,
+        convertDocToWorkOrder,
+        convertDocToChallan,
+        sendDocReminder,
         generateEInvoice,
         requestCancelInvoice,
         cancelInvoiceDirectly,
@@ -726,8 +965,11 @@ function ErpInnerProvider({
         addExpense,
         addPayment,
         setAttendance,
+        markAllPresentToday,
         setOvertime,
         updateAdvance,
+        addLabourAdvance,
+        payLabourSalaryPaytm,
         addCheque,
         updateChequeStatus,
         convertOrderToInvoice,

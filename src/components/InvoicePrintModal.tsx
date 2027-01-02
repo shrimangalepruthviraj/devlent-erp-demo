@@ -18,9 +18,15 @@ export function DocumentPrintModal({ doc, branch, thermal, onClose, onWhatsApp }
     INVOICE: doc.isGst ? "TAX INVOICE (GST)" : "BILL OF SUPPLY",
     POS_BILL: "RETAIL TAX INVOICE (POS)",
     QUOTATION: "ESTIMATE / QUOTATION",
+    WORK_ORDER: "WORK ORDER (CONTRACT)",
+    PURCHASE_ORDER: "PURCHASE ORDER (PO)",
     CHALLAN: "DELIVERY CHALLAN",
     PURCHASE: "PURCHASE VOUCHER",
   };
+  const companyName =
+    doc.companyId === "SSW"
+      ? "SHREE SAI WATERPROOFING"
+      : "SHREE SAI ENTERPRISES";
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -63,7 +69,7 @@ export function DocumentPrintModal({ doc, branch, thermal, onClose, onWhatsApp }
           {thermal ? (
             <div className="print-area bg-white w-[320px] p-5 border border-dashed border-slate-400 font-mono text-xs text-slate-900 shadow-sm">
               <div className="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
-                <div className="font-bold text-sm">DEVLENT TRADING CO.</div>
+                <div className="font-bold text-sm">{companyName}</div>
                 <div>{branch.name}</div>
                 <div className="text-[10px]">GSTIN: {branch.gstin}</div>
                 <div className="text-[10px]">{branch.phone}</div>
@@ -109,7 +115,7 @@ export function DocumentPrintModal({ doc, branch, thermal, onClose, onWhatsApp }
                 </div>
               </div>
               <div className="text-center mt-4 pt-2 border-t border-dashed border-slate-400 text-[10px]">
-                Thank you! Visit Again · Powered by Devlent ERP
+                Thank you! Visit Again · Powered by Shree Sai ERP
               </div>
             </div>
           ) : (
@@ -117,7 +123,7 @@ export function DocumentPrintModal({ doc, branch, thermal, onClose, onWhatsApp }
               <div className="flex justify-between items-start border-b-2 border-indigo-600 pb-4 mb-5">
                 <div>
                   <div className="text-xl font-bold text-indigo-700 tracking-tight">
-                    DEVLENT TRADING CO.
+                    {companyName}
                   </div>
                   <div className="text-xs text-slate-600 mt-0.5">{branch.name}</div>
                   <div className="text-xs text-slate-500 max-w-sm">{branch.address}</div>
@@ -306,11 +312,19 @@ export function DocumentPrintModal({ doc, branch, thermal, onClose, onWhatsApp }
               <div className="mt-8 pt-4 border-t border-slate-200 flex justify-between items-end text-[11px] text-slate-500">
                 <div>
                   <div>Bank: HDFC Bank · A/c: 50200048192831 · IFSC: HDFC0001234</div>
-                  <div className="text-[10px] mt-0.5">Computer generated document — Powered by Devlent Technologies ERP</div>
+                  <div className="text-[10px] mt-0.5">Computer generated document — Powered by Shree Sai ERP</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-bold text-slate-800 mb-6">For DEVLENT TRADING CO.</div>
-                  <div className="border-t border-slate-400 pt-1">Authorized Signatory</div>
+                  <div className="font-bold text-slate-800 mb-1">For {companyName}</div>
+                  <svg viewBox="0 0 160 40" className="w-28 h-8 text-indigo-900 ml-auto" fill="none">
+                    <path
+                      d="M10 30 C22 8, 32 6, 28 28 C34 18, 46 12, 48 25 C54 14, 62 18, 68 24 C76 16, 92 12, 96 22 C108 16, 128 14, 150 20"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="border-t border-slate-400 pt-1">Authorized Signatory (Digital)</div>
                 </div>
               </div>
             </div>
@@ -330,8 +344,10 @@ export function WhatsAppShareModal({
   onClose: () => void;
   onSent: () => void;
 }) {
+  const companyName =
+    doc.companyId === "SSW" ? "Shree Sai Waterproofing" : "Shree Sai Enterprises";
   const balance = Math.max(0, doc.grandTotal - doc.paidAmount);
-  const message = `Namaskar ${doc.partyName} 🙏\n\nThank you for your business with *Devlent Trading Co.*!\n\n📄 Document: *${doc.docNumber}*\n📅 Date: ${formatDateIN(doc.date)}\n💰 Total Amount: *${formatINR(doc.grandTotal)}*\n${balance > 0 ? `⏳ Balance Due: *${formatINR(balance)}*\n` : "✅ Status: *PAID*\n"}\nDownload PDF Invoice: https://devlent-erp.demo/inv/${doc.id}\n\n— Sent via Devlent ERP`;
+  const message = `Namaskar ${doc.partyName} 🙏\n\nThank you for your business with *${companyName}*!\n\n📄 Document: *${doc.docNumber}*\n📅 Date: ${formatDateIN(doc.date)}\n💰 Total Amount: *${formatINR(doc.grandTotal)}*\n${balance > 0 ? `⏳ Balance Due: *${formatINR(balance)}*\n` : "✅ Status: *PAID*\n"}\n💳 Pay Online (Paytm/UPI): https://paytm.shreesai.in/pay/${doc.id}\nDownload PDF: https://shreesai-erp.app/inv/${doc.id}\n\n— Sent via Shree Sai ERP`;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">

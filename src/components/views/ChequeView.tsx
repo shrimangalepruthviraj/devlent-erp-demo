@@ -30,19 +30,22 @@ const BANK_STYLE: Record<BankTemplateId, { bg: string; accent: string; title: st
 };
 
 export function ChequeView() {
-  const { state, currentUser, addCheque, updateChequeStatus } = useErp();
+  const { state, currentUser, activeCompanyId, addCheque, updateChequeStatus } = useErp();
   const role = currentUser?.role ?? "owner";
   const canEdit = canEditModule(role, "cheque") && !ROLES[role].isReadOnly;
 
   const [bankTemplate, setBankTemplate] = useState<BankTemplateId>("HDFC");
   const [chequeNo, setChequeNo] = useState("004822");
   const [date, setDate] = useState(todayISO());
-  const [payeeName, setPayeeName] = useState("Havells India Distribution Hub");
+  const [payeeName, setPayeeName] = useState("Asian Paints Authorized Depot");
   const [amount, setAmount] = useState(125450);
   const [accountPayee, setAccountPayee] = useState(true);
+  const [includeDigitalSign, setIncludeDigitalSign] = useState(true);
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
   const [showGrid, setShowGrid] = useState(false);
+  const firmLabel =
+    activeCompanyId === "SSE" ? "SHREE SAI ENTERPRISES" : "SHREE SAI WATERPROOFING";
 
   const style = BANK_STYLE[bankTemplate];
   const formattedDateBoxes = date
@@ -135,25 +138,39 @@ export function ChequeView() {
             />
           </div>
 
-          <div className="flex items-center justify-between pt-1">
-            <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between">
+              <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={accountPayee}
+                  onChange={(e) => setAccountPayee(e.target.checked)}
+                  className="accent-indigo-600"
+                />
+                A/C Payee Only Stamp
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-slate-500 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showGrid}
+                  onChange={(e) => setShowGrid(e.target.checked)}
+                  className="accent-indigo-600"
+                />
+                Alignment Grid
+              </label>
+            </div>
+            <label className="inline-flex items-center gap-2 font-semibold text-indigo-700 cursor-pointer">
               <input
                 type="checkbox"
-                checked={accountPayee}
-                onChange={(e) => setAccountPayee(e.target.checked)}
+                checked={includeDigitalSign}
+                onChange={(e) => setIncludeDigitalSign(e.target.checked)}
                 className="accent-indigo-600"
               />
-              A/C Payee Only Stamp
+              Show Digital Signature on Cheque Preview
             </label>
-            <label className="inline-flex items-center gap-1.5 text-slate-500 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={showGrid}
-                onChange={(e) => setShowGrid(e.target.checked)}
-                className="accent-indigo-600"
-              />
-              Alignment Grid
-            </label>
+            <p className="text-[10px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              <strong>Bank Note (CTS-2010):</strong> Digital signature prints cleanly for internal copies/vouchers. Most Indian banks require wet-ink signature on physical cheques unless authorized by bank mandate.
+            </p>
           </div>
 
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
@@ -299,11 +316,24 @@ export function ChequeView() {
                   A/c No. <strong className="tracking-wider">50200048192831</strong>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] font-bold text-slate-700 mb-4">
-                    For DEVLENT TRADING CO.
+                  <div className="text-[10px] font-bold text-slate-700 mb-0.5">
+                    For {firmLabel}
+                  </div>
+                  <div className="h-9 flex items-center justify-end">
+                    {includeDigitalSign && (
+                      <svg viewBox="0 0 160 44" className="w-32 h-9 text-indigo-900" fill="none">
+                        <path
+                          d="M10 34 C22 10, 32 8, 28 32 C34 22, 46 14, 48 29 C54 16, 62 20, 68 28 C76 18, 92 14, 96 26 C108 18, 128 16, 150 22"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                        />
+                        <path d="M22 38 L138 33" stroke="currentColor" strokeWidth="1" opacity="0.5" />
+                      </svg>
+                    )}
                   </div>
                   <div className="border-t border-slate-500 pt-0.5 text-[10px] text-slate-500">
-                    Authorized Signatory
+                    Authorized Signatory {includeDigitalSign ? "(Digital)" : ""}
                   </div>
                 </div>
               </div>

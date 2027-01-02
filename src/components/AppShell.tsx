@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   Building2,
   ChevronDown,
+  ClipboardList,
   FileCheck2,
   FileSpreadsheet,
   Globe,
@@ -23,6 +24,7 @@ import {
   Truck,
   Users,
   Wallet,
+  WalletCards,
   Wifi,
   WifiOff,
   X,
@@ -43,13 +45,15 @@ const CORE_NAV: NavItem[] = [
   { id: "dashboard", num: "01", icon: LayoutDashboard },
   { id: "billing", num: "02", icon: ReceiptIndianRupee },
   { id: "quotations", num: "03", icon: FileCheck2 },
-  { id: "challans", num: "04", icon: Truck },
-  { id: "purchase_sales", num: "05", icon: ShoppingCart },
-  { id: "inventory", num: "06", icon: Package },
-  { id: "accounting", num: "07", icon: Wallet },
-  { id: "payroll", num: "08", icon: Users },
-  { id: "cheque", num: "09", icon: BookOpenCheck },
-  { id: "reports", num: "10", icon: BarChart3 },
+  { id: "work_orders", num: "04", icon: ClipboardList },
+  { id: "challans", num: "05", icon: Truck },
+  { id: "purchase_sales", num: "06", icon: ShoppingCart },
+  { id: "inventory", num: "07", icon: Package },
+  { id: "accounting", num: "08", icon: Wallet },
+  { id: "payroll", num: "09", icon: Users },
+  { id: "my_salary", icon: WalletCards },
+  { id: "cheque", num: "10", icon: BookOpenCheck },
+  { id: "reports", num: "11", icon: BarChart3 },
 ];
 
 const EXTRA_NAV: NavItem[] = [
@@ -65,12 +69,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     currentUser,
     activeModule,
     activeBranchId,
+    activeCompanyId,
     language,
     isOffline,
     pendingSyncCount,
     toast,
     setActiveModule,
     setActiveBranchId,
+    setActiveCompanyId,
     setLanguage,
     toggleOffline,
     syncNow,
@@ -150,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="text-sm font-bold text-slate-900 leading-tight">
               {UI_TEXT.appName[language]}
             </div>
-            <div className="text-[10px] text-slate-400 font-medium">Devlent Trading Co.</div>
+            <div className="text-[10px] text-slate-400 font-medium">Waterproofing &amp; Enterprises</div>
           </div>
         </div>
         <button
@@ -234,6 +240,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Firm / Sister Company Switcher */}
+            {currentUser.role !== "labour" && (
+              <div className="relative">
+                <select
+                  value={activeCompanyId}
+                  onChange={(e) => setActiveCompanyId(e.target.value as "all" | "SSW" | "SSE")}
+                  aria-label="Company Switcher"
+                  className="appearance-none pl-3 pr-7 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900 hover:bg-blue-100 outline-none cursor-pointer"
+                >
+                  <option value="all">Both Firms (SSW + SSE)</option>
+                  <option value="SSW">Shree Sai Waterproofing</option>
+                  <option value="SSE">Shree Sai Enterprises</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-blue-600 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+              </div>
+            )}
+
             {/* Branch Selector */}
             {roleMeta.canSwitchBranch ? (
               <div className="relative">

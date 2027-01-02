@@ -55,7 +55,7 @@ export function LoginScreen() {
                   {UI_TEXT.appName[language]}
                 </div>
                 <div className="text-xs text-indigo-200/80">
-                  by Devlent Technologies
+                  Shree Sai Waterproofing &amp; Enterprises
                 </div>
               </div>
             </div>
@@ -80,24 +80,24 @@ export function LoginScreen() {
 
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-medium mb-5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Interactive Client Demo · 10 Core + 14 Extra Modules
+            Shree Sai ERP · Windows + Android + Web (Free)
           </div>
 
           <h1 className="text-3xl lg:text-4xl font-bold tracking-tight leading-tight mb-4">
-            One Unified ERP for Billing, Stock, Accounts & Payroll
+            Shree Sai Waterproofing &amp; Enterprises ERP
           </h1>
           <p className="text-indigo-100/80 text-sm lg:text-base leading-relaxed max-w-lg">
-            {UI_TEXT.loginSub[language]} Experience all 8 business roles live — from Super Admin to Cashier, Accountant, CA (Read-Only), Storekeeper, Salesman & HR.
+            {UI_TEXT.loginSub[language]} 9 live logins — Super Admin, Staff &amp; Labour Self-Service portal with Paytm payouts &amp; Microsoft 365 archive.
           </p>
 
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             {[
-              { icon: CheckCircle2, label: "GST Billing, Quotes & Challans" },
-              { icon: CheckCircle2, label: "Cheque Printing (Indian Words)" },
-              { icon: CheckCircle2, label: "Labour Attendance & Salary" },
-              { icon: CheckCircle2, label: "GSTR-1/3B & Excel Export" },
-              { icon: WifiOff, label: "Windows Offline Sync Preview" },
-              { icon: Globe, label: "English · मराठी · हिंदी Ready" },
+              { icon: CheckCircle2, label: "Estimate GSTIN Auto-Verify + Convert" },
+              { icon: CheckCircle2, label: "PO / Work Order & Auto-Expand Notes" },
+              { icon: CheckCircle2, label: "Daily Advance + Labour Login Portal" },
+              { icon: CheckCircle2, label: "Paytm Payouts & WhatsApp Reminders" },
+              { icon: CheckCircle2, label: "Cheque Printing + Digital Sign Toggle" },
+              { icon: Globe, label: "Microsoft 365 Backup · MR / HI / EN" },
             ].map((item) => (
               <div
                 key={item.label}
@@ -112,10 +112,13 @@ export function LoginScreen() {
 
         <div className="relative z-10 mt-10 pt-6 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs text-indigo-200/80">
           <span className="inline-flex items-center gap-1.5">
-            <Monitor className="w-3.5 h-3.5" /> Web & Windows Desktop (Electron)
+            <Monitor className="w-3.5 h-3.5" /> Windows Desktop (Electron)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Smartphone className="w-3.5 h-3.5" /> Mobile Responsive
+            <Smartphone className="w-3.5 h-3.5" /> Android App (Capacitor)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <WifiOff className="w-3.5 h-3.5" /> Offline Sync + Website Free
           </span>
         </div>
       </div>

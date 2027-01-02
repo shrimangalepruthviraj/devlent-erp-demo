@@ -493,11 +493,13 @@ export function AdminHubView() {
     "dashboard",
     "billing",
     "quotations",
+    "work_orders",
     "challans",
     "purchase_sales",
     "inventory",
     "accounting",
     "payroll",
+    "my_salary",
     "cheque",
     "reports",
     "pos",
@@ -512,9 +514,9 @@ export function AdminHubView() {
     <div className="space-y-4">
       <div className="flex flex-wrap bg-white p-1 rounded-xl border border-slate-200 w-fit gap-1">
         {[
-          { id: "RBAC", label: "8-Role Permission Matrix" },
+          { id: "RBAC", label: "9-Role Matrix (incl. Labour)" },
           { id: "APPROVALS", label: `Approvals (${pendingCount})` },
-          { id: "BACKUP", label: "Cloud Backup & Restore" },
+          { id: "BACKUP", label: "Microsoft 365 & Cloud Backup" },
           { id: "AUDIT", label: "Audit Logs" },
         ].map((t) => (
           <button
@@ -533,7 +535,7 @@ export function AdminHubView() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 text-sm font-bold text-slate-800">
             <ShieldCheck className="w-4 h-4 text-indigo-600" />
-            Protected Super Admin + 7 Operational Roles Matrix
+            Protected Super Admin + 7 Staff Roles + Labour Self-Service Login
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-[11px]">
@@ -622,15 +624,23 @@ export function AdminHubView() {
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Automated Cloud Backup & Restore</h3>
-              <p className="text-xs text-slate-500">Encrypted daily PostgreSQL snapshots stored on AWS S3 (ap-south-1).</p>
+              <h3 className="text-sm font-bold text-slate-900">Microsoft 365 OneDrive &amp; Cloud Backup</h3>
+              <p className="text-xs text-slate-500">Live ACID DB runs on PostgreSQL; daily encrypted snapshots, PDF invoices, estimates &amp; payslips auto-archive to Microsoft 365 OneDrive / SharePoint.</p>
             </div>
             <button
               onClick={triggerBackup}
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <CloudUpload className="w-4 h-4" /> Take Manual Backup Now
+              <CloudUpload className="w-4 h-4" /> Sync Backup to MS 365 Now
             </button>
+          </div>
+          <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900">
+            <div>
+              <strong>Microsoft 365 Storage Connected (Demo):</strong> <span className="font-mono text-[11px]">/ShreeSaiERP/Backups/2027/</span> · Auto-syncs Invoices, POs, Estimates, Payslips &amp; Excel Registers
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+              MS Graph API Ready
+            </span>
           </div>
           <div className="space-y-2">
             {state.backups.map((b) => (

@@ -6,7 +6,10 @@ export type RoleId =
   | "ca"
   | "storekeeper"
   | "salesman"
-  | "hr";
+  | "hr"
+  | "labour";
+
+export type CompanyId = "SSW" | "SSE";
 
 export type Language = "en" | "mr" | "hi";
 
@@ -14,11 +17,13 @@ export type ModuleId =
   | "dashboard"
   | "billing"
   | "quotations"
+  | "work_orders"
   | "challans"
   | "purchase_sales"
   | "inventory"
   | "accounting"
   | "payroll"
+  | "my_salary"
   | "cheque"
   | "reports"
   | "pos"
@@ -90,6 +95,8 @@ export type DocType =
   | "INVOICE"
   | "POS_BILL"
   | "QUOTATION"
+  | "WORK_ORDER"
+  | "PURCHASE_ORDER"
   | "CHALLAN"
   | "PURCHASE";
 
@@ -128,6 +135,8 @@ export interface ErpDocument {
   date: string; // YYYY-MM-DD
   dueDate?: string;
   branchId: string;
+  companyId?: CompanyId; // SSW = Shree Sai Waterproofing | SSE = Shree Sai Enterprises
+  siteName?: string;
   partyId: string;
   partyName: string;
   partyGstin: string;
@@ -162,6 +171,8 @@ export interface PaymentRecord {
   id: string;
   date: string;
   branchId: string;
+  companyId?: CompanyId; // SSW = Shree Sai Waterproofing | SSE = Shree Sai Enterprises
+  siteName?: string;
   partyId: string;
   partyName: string;
   direction: "IN" | "OUT";
@@ -199,19 +210,48 @@ export interface BankAccount {
 
 export type AttendanceStatus = "P" | "A" | "H" | "L"; // Present, Absent, Half-day, Leave
 
+export interface AdvanceRecord {
+  id: string;
+  date: string;
+  amount: number;
+  mode: "CASH" | "UPI" | "PAYTM";
+  note: string;
+  utrNo?: string;
+}
+
+export interface SalaryHistoryRecord {
+  id: string;
+  month: string;
+  presentDays: number;
+  otHours: number;
+  grossPay: number;
+  advancesDeducted: number;
+  netPaid: number;
+  paidDate: string;
+  mode: "PAYTM" | "BANK" | "CASH";
+  utrNo: string;
+}
+
 export interface Employee {
   id: string;
   code: string;
   name: string;
   roleTitle: string;
   branchId: string;
+  siteName?: string;
   phone: string;
   wageType: "MONTHLY" | "DAILY";
   baseRate: number; // monthly salary or daily wage
   otRatePerHour: number;
   advanceTaken: number;
+  upiId?: string;
+  bankLast4?: string;
+  lastPayoutStatus?: "PAID" | "PENDING";
+  lastPayoutUtr?: string;
   attendance: Record<string, AttendanceStatus>; // YYYY-MM-DD -> status
   overtimeHours: Record<string, number>; // YYYY-MM-DD -> hours
+  advances?: AdvanceRecord[];
+  salaryHistory?: SalaryHistoryRecord[];
 }
 
 export type BankTemplateId = "HDFC" | "SBI" | "ICICI";
@@ -282,6 +322,15 @@ export interface BackupSnapshot {
   location: string;
 }
 
+export interface ReminderLog {
+  id: string;
+  date: string;
+  docNumber: string;
+  partyName: string;
+  channel: "EMAIL" | "WHATSAPP" | "WHATSAPP_REMINDER";
+  amount: number;
+}
+
 export interface ErpState {
   branches: Branch[];
   users: DemoUser[];
@@ -297,5 +346,6 @@ export interface ErpState {
   approvals: ApprovalRequest[];
   auditLogs: AuditLog[];
   backups: BackupSnapshot[];
+  reminderLogs?: ReminderLog[];
   seqCounter: number;
 }

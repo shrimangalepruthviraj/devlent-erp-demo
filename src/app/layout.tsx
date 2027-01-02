@@ -3,9 +3,9 @@ import "./globals.css";
 import { ErpProvider } from "@/lib/store";
 
 export const metadata: Metadata = {
-  title: "Devlent ERP — Business Management & GST Billing Demo",
+  title: "Shree Sai ERP — Waterproofing & Enterprises",
   description:
-    "Interactive multi-role ERP demo by Devlent Technologies featuring GST Billing, Quotations, Delivery Challans, Inventory, Accounting, Payroll, Cheque Printing, Reports & RBAC.",
+    "Unified ERP demo for Shree Sai Waterproofing & Shree Sai Enterprises — Windows, Android & Web with GST Billing, Estimate/PO/Work Order, GSTIN Auto-Verify, Labour Self-Service Login, Paytm Payouts, Cheque Digital Sign & Microsoft 365 Backup.",
 };
 
 export default function RootLayout({
